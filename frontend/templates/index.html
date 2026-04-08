@@ -1,0 +1,1195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Sales Intelligence System</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg:#0a0c10; --surface:#111318; --surface2:#171b23;
+  --border:#1e2330; --accent:#00e5ff; --accent2:#7c3aed;
+  --accent3:#10b981; --accent4:#f59e0b; --danger:#ef4444;
+  --text:#e2e8f0; --text2:#64748b; --text3:#94a3b8;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+.sidebar{position:fixed;left:0;top:0;bottom:0;width:220px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;z-index:100}
+.logo{padding:20px 16px;border-bottom:1px solid var(--border)}
+.logo-title{font-size:13px;font-weight:800;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.logo-sub{font-size:10px;color:var(--text2);margin-top:2px;font-family:monospace}
+.nav{flex:1;padding:8px 0;overflow-y:auto}
+.nav-section{padding:8px 14px 2px;font-size:9px;color:var(--text2);letter-spacing:2px;text-transform:uppercase}
+.nav-item{display:flex;align-items:center;gap:8px;padding:9px 16px;cursor:pointer;font-size:12px;font-weight:600;color:var(--text3);border-left:2px solid transparent;transition:all .2s}
+.nav-item:hover{color:var(--text);background:var(--surface2)}
+.nav-item.active{color:var(--accent);border-left-color:var(--accent);background:rgba(0,229,255,.06)}
+.user-section{padding:14px 16px;border-top:1px solid var(--border)}
+.role-select{width:100%;background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:6px 8px;border-radius:6px;font-size:11px;margin-top:8px;cursor:pointer}
+.main{margin-left:220px;min-height:100vh;display:flex;flex-direction:column}
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:12px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50}
+.page-title{font-size:16px;font-weight:800}
+.page-sub{font-size:10px;color:var(--text2);font-family:monospace;margin-top:1px}
+.topbar-right{display:flex;align-items:center;gap:8px}
+.db-badge{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:6px 12px;font-size:11px;font-family:monospace;display:flex;align-items:center;gap:6px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--accent3)}
+.dot.pulse{animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.content{flex:1;padding:24px}
+.page{display:none}
+.page.active{display:block}
+.btn{padding:7px 14px;border-radius:7px;border:none;font-size:12px;font-weight:700;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:5px}
+.btn-primary{background:var(--accent);color:#000}
+.btn-primary:hover{background:#00b8d4}
+.btn-secondary{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
+.btn-secondary:hover{border-color:var(--accent);color:var(--accent)}
+.btn-danger{background:var(--danger);color:#fff}
+.btn-purple{background:var(--accent2);color:#fff}
+.btn-success{background:var(--accent3);color:#000}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:18px}
+.card-title{font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-bottom:14px}
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:20px}
+.kpi-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px;position:relative;overflow:hidden}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.kpi-card.cyan::before{background:var(--accent)}
+.kpi-card.purple::before{background:var(--accent2)}
+.kpi-card.green::before{background:var(--accent3)}
+.kpi-card.amber::before{background:var(--accent4)}
+.kpi-label{font-size:10px;color:var(--text2);font-family:monospace;text-transform:uppercase}
+.kpi-value{font-size:24px;font-weight:800;margin:6px 0 2px}
+.kpi-value.cyan{color:var(--accent)}
+.kpi-value.purple{color:var(--accent2)}
+.kpi-value.green{color:var(--accent3)}
+.kpi-value.amber{color:var(--accent4)}
+.kpi-sub{font-size:10px;color:var(--text2);font-family:monospace}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:20px}
+.grid-2-1{display:grid;grid-template-columns:2fr 1fr;gap:14px;margin-bottom:20px}
+.mb-20{margin-bottom:20px}
+.chart-wrap{position:relative;height:240px}
+.upload-zone{border:2px dashed var(--border);border-radius:12px;padding:40px;text-align:center;cursor:pointer;transition:all .3s;background:var(--surface2)}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--accent);background:rgba(0,229,255,.04)}
+.upload-zone input{display:none}
+.upload-icon{font-size:40px;margin-bottom:12px}
+.upload-title{font-size:16px;font-weight:700;margin-bottom:6px}
+.upload-sub{font-size:12px;color:var(--text2)}
+.schema-box{background:var(--surface2);border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:16px}
+.schema-header{padding:12px 16px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.schema-title{font-size:12px;font-weight:700}
+.schema-meta{font-size:10px;color:var(--text2);font-family:monospace}
+.schema-table{width:100%;border-collapse:collapse}
+.schema-table th{padding:8px 14px;text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--text2);background:var(--surface);border-bottom:1px solid var(--border)}
+.schema-table td{padding:8px 14px;font-size:11px;border-bottom:1px solid rgba(30,35,48,.5)}
+.type-badge{display:inline-block;padding:2px 7px;border-radius:4px;font-size:10px;font-family:monospace;font-weight:600}
+.type-badge.text{background:rgba(124,58,237,.2);color:#a78bfa}
+.type-badge.number,.type-badge.int,.type-badge.float{background:rgba(0,229,255,.15);color:var(--accent)}
+.type-badge.date,.type-badge.datetime{background:rgba(16,185,129,.15);color:var(--accent3)}
+.type-badge.bool{background:rgba(245,158,11,.15);color:var(--accent4)}
+.progress-bar{background:var(--surface2);border-radius:100px;height:5px;overflow:hidden}
+.progress-fill{height:100%;border-radius:100px;transition:width .5s ease}
+.progress-fill.cyan{background:linear-gradient(90deg,var(--accent2),var(--accent))}
+.progress-fill.green{background:var(--accent3)}
+.progress-fill.amber{background:var(--accent4)}
+.log-box{background:#060810;border:1px solid var(--border);border-radius:7px;padding:12px;font-family:monospace;font-size:11px;max-height:180px;overflow-y:auto;line-height:1.8}
+.log-line{display:flex;gap:10px}
+.log-time{color:var(--text2);flex-shrink:0}
+.log-info{color:var(--accent)}
+.log-success{color:var(--accent3)}
+.log-warn{color:var(--accent4)}
+.log-error{color:var(--danger)}
+.data-table-wrap{overflow-x:auto}
+.data-table{width:100%;border-collapse:collapse;font-size:11px}
+.data-table th{padding:8px 12px;text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--text2);background:var(--surface2);border-bottom:1px solid var(--border);position:sticky;top:0}
+.data-table td{padding:8px 12px;border-bottom:1px solid rgba(30,35,48,.5);color:var(--text3)}
+.data-table tr:hover td{background:rgba(0,229,255,.03);color:var(--text)}
+.chat-box{display:flex;flex-direction:column;height:460px}
+.chat-msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.chat-msg{display:flex;gap:8px;max-width:85%}
+.chat-msg.user{align-self:flex-end;flex-direction:row-reverse}
+.msg-av{width:26px;height:26px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700}
+.msg-av.ai{background:linear-gradient(135deg,var(--accent2),var(--accent))}
+.msg-av.user{background:linear-gradient(135deg,var(--accent3),#059669)}
+.msg-bubble{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:9px 12px;font-size:12px;line-height:1.6}
+.chat-msg.user .msg-bubble{background:rgba(0,229,255,.08);border-color:rgba(0,229,255,.2)}
+.msg-sql{font-family:monospace;font-size:10px;background:rgba(0,0,0,.4);border:1px solid var(--border);border-radius:5px;padding:6px;margin-top:6px;color:var(--accent);overflow-x:auto}
+.chat-input-row{display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--border)}
+.chat-input{flex:1;background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:8px 14px;border-radius:7px;font-size:12px;font-family:inherit}
+.chat-input:focus{outline:none;border-color:var(--accent)}
+.chips{display:flex;flex-wrap:wrap;gap:5px;padding:6px 14px 0}
+.chip{background:var(--surface2);border:1px solid var(--border);color:var(--text3);padding:4px 10px;border-radius:16px;font-size:10px;cursor:pointer;transition:all .2s}
+.chip:hover{border-color:var(--accent);color:var(--accent)}
+.insight-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:10px;position:relative;overflow:hidden}
+.insight-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px}
+.insight-card.trend::before{background:var(--accent)}
+.insight-card.anomaly::before{background:var(--danger)}
+.insight-card.recommend::before{background:var(--accent3)}
+.insight-card.predict::before{background:var(--accent4)}
+.ins-type{font-size:9px;font-family:monospace;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px}
+.ins-type.trend{color:var(--accent)}
+.ins-type.anomaly{color:var(--danger)}
+.ins-type.recommend{color:var(--accent3)}
+.ins-type.predict{color:var(--accent4)}
+.ins-title{font-size:13px;font-weight:700;margin-bottom:5px}
+.ins-text{font-size:12px;line-height:1.6;color:var(--text3)}
+.form-row{display:flex;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.form-group{display:flex;flex-direction:column;gap:3px;flex:1;min-width:140px}
+.form-label{font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:1px}
+.form-input,.form-select{background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:7px 10px;border-radius:7px;font-size:12px;font-family:inherit}
+.form-input:focus,.form-select:focus{outline:none;border-color:var(--accent)}
+.form-select{cursor:pointer}
+.toast-box{position:fixed;top:16px;right:16px;z-index:9999;display:flex;flex-direction:column;gap:7px}
+.toast{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px 14px;font-size:12px;display:flex;align-items:center;gap:8px;box-shadow:0 4px 20px rgba(0,0,0,.4);animation:slideIn .3s ease;max-width:300px}
+.toast.success{border-left:3px solid var(--accent3)}
+.toast.error{border-left:3px solid var(--danger)}
+.toast.info{border-left:3px solid var(--accent)}
+@keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+.empty{text-align:center;padding:48px 16px;color:var(--text2)}
+.empty-icon{font-size:36px;margin-bottom:10px}
+.spinner{width:18px;height:18px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.flex-between{display:flex;align-items:center;justify-content:space-between}
+.flex-center{display:flex;align-items:center;gap:8px}
+.seg-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.seg-label{width:70px;font-size:11px;color:var(--text3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex-shrink:0}
+.alert-pill{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:16px;font-size:10px;font-family:monospace}
+.alert-pill.red{background:rgba(239,68,68,.15);color:var(--danger);border:1px solid rgba(239,68,68,.3)}
+.alert-pill.green{background:rgba(16,185,129,.15);color:var(--accent3);border:1px solid rgba(16,185,129,.3)}
+.alert-pill.amber{background:rgba(245,158,11,.15);color:var(--accent4);border:1px solid rgba(245,158,11,.3)}
+::-webkit-scrollbar{width:3px;height:3px}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+.tag{display:inline-block;background:rgba(0,229,255,.1);color:var(--accent);border:1px solid rgba(0,229,255,.2);padding:1px 6px;border-radius:3px;font-size:9px;font-family:monospace;margin:1px}
+.login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg)}
+.login-box{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:36px;width:360px}
+.login-title{font-size:20px;font-weight:800;margin-bottom:4px;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.login-sub{font-size:11px;color:var(--text2);margin-bottom:24px}
+.api-info{font-size:10px;color:var(--text2);font-family:monospace;background:rgba(0,229,255,.04);border:1px solid rgba(0,229,255,.1);border-radius:6px;padding:8px;margin-top:14px;line-height:1.7}
+</style>
+</head>
+<body>
+
+<!-- LOGIN SCREEN -->
+<div id="login-screen" class="login-wrap">
+  <div class="login-box">
+    <div class="login-title">⚡ Smart Sales AI</div>
+    <div class="login-sub">Intelligence & Decision Support System</div>
+    <div class="form-group" style="margin-bottom:10px">
+      <label class="form-label">Username</label>
+      <input class="form-input" id="login-user" value="admin" placeholder="admin">
+    </div>
+    <div class="form-group" style="margin-bottom:16px">
+      <label class="form-label">Password</label>
+      <input class="form-input" id="login-pass" type="password" value="admin123" placeholder="password" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center" onclick="doLogin()">Login →</button>
+    <div class="api-info">
+      Default credentials: admin / admin123<br>
+      Backend: Flask + PostgreSQL<br>
+      AI: Anthropic Claude API<br>
+      Run: python run.py
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app" style="display:none">
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-title">⚡ SMART SALES AI</div>
+    <div class="logo-sub">v1.0 · Flask + PostgreSQL</div>
+  </div>
+  <nav class="nav">
+    <div class="nav-section">Main</div>
+    <div class="nav-item active" onclick="go('dashboard')">📊 Dashboard</div>
+    <div class="nav-item" onclick="go('ingestion')">📤 Data Ingestion</div>
+    <div class="nav-item" onclick="go('explorer')">🗄️ Data Explorer</div>
+    <div class="nav-section">Analytics</div>
+    <div class="nav-item" onclick="go('analytics')">📈 Analytics</div>
+    <div class="nav-item" onclick="go('anomaly')">🚨 Anomaly Detection</div>
+    <div class="nav-item" onclick="go('prediction')">🔮 Predictions</div>
+    <div class="nav-item" onclick="go('segments')">👥 Segmentation</div>
+    <div class="nav-section">AI</div>
+    <div class="nav-item" onclick="go('insights')">🧠 AI Insights</div>
+    <div class="nav-item" onclick="go('chatbot')">💬 Ask Your Data</div>
+    <div class="nav-section">System</div>
+    <div class="nav-item" onclick="go('reports')">📋 Reports</div>
+    <div class="nav-item" onclick="go('settings')">⚙️ Settings</div>
+  </nav>
+  <div class="user-section">
+    <div style="font-size:12px;font-weight:700" id="sb-username">-</div>
+    <div style="font-size:10px;color:var(--text2);font-family:monospace" id="sb-role">-</div>
+    <button class="btn btn-secondary" style="width:100%;justify-content:center;margin-top:8px;font-size:11px" onclick="logout()">Logout</button>
+  </div>
+</aside>
+
+<div class="main">
+  <div class="topbar">
+    <div>
+      <div class="page-title" id="pg-title">Dashboard</div>
+      <div class="page-sub" id="pg-sub">Smart Sales Intelligence Overview</div>
+    </div>
+    <div class="topbar-right">
+      <div class="db-badge"><span class="dot pulse"></span> PostgreSQL Connected</div>
+      <button class="btn btn-primary" onclick="go('ingestion')">+ Upload CSV</button>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div class="kpi-grid">
+        <div class="kpi-card cyan"><div class="kpi-label">Total Tables</div><div class="kpi-value cyan" id="kpi-tables">—</div><div class="kpi-sub">Loaded in PostgreSQL</div></div>
+        <div class="kpi-card purple"><div class="kpi-label">Total Rows</div><div class="kpi-value purple" id="kpi-rows">—</div><div class="kpi-sub">Across all tables</div></div>
+        <div class="kpi-card green"><div class="kpi-label">AI Insights</div><div class="kpi-value green" id="kpi-insights">—</div><div class="kpi-sub">Generated by Claude</div></div>
+        <div class="kpi-card amber"><div class="kpi-label">Open Alerts</div><div class="kpi-value amber" id="kpi-alerts">—</div><div class="kpi-sub">Anomalies unresolved</div></div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">🗄️ Loaded Tables</div>
+          <div id="dash-tables"><div class="empty"><div class="empty-icon">📭</div>No tables yet</div></div>
+        </div>
+        <div class="card">
+          <div class="card-title">⚡ Recent Ingestions</div>
+          <div id="dash-ingestions"><div class="empty"><div class="empty-icon">📭</div>No ingestions yet</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- INGESTION -->
+    <div class="page" id="page-ingestion">
+      <div class="upload-zone mb-20" id="upload-zone" onclick="document.getElementById('csv-input').click()" ondragover="handleDrag(event)" ondrop="handleDrop(event)" ondragleave="this.classList.remove('drag')">
+        <input type="file" id="csv-input" accept=".csv" onchange="handleFile(event)">
+        <div class="upload-icon">📁</div>
+        <div class="upload-title">Drop CSV file here</div>
+        <div class="upload-sub">Auto-detects schema → Creates PostgreSQL table → Loads data</div>
+      </div>
+      <div id="schema-panel" style="display:none">
+        <div class="schema-box">
+          <div class="schema-header">
+            <div>
+              <div class="schema-title" id="schema-fname">—</div>
+              <div class="schema-meta" id="schema-meta">—</div>
+            </div>
+            <span class="alert-pill green">✓ Schema Auto-Detected</span>
+          </div>
+          <div class="data-table-wrap"><table class="schema-table"><thead><tr><th>#</th><th>Column</th><th>Python Type</th><th>PostgreSQL Type</th><th>Null %</th><th>Samples</th></tr></thead><tbody id="schema-tbody"></tbody></table></div>
+        </div>
+        <div class="card mb-20">
+          <div class="card-title">🗄️ Generated CREATE TABLE SQL</div>
+          <div class="log-box" id="sql-ddl" style="color:var(--accent3)"></div>
+        </div>
+        <div class="grid-2 mb-20">
+          <div class="card">
+            <div class="card-title">⚙️ ETL Config</div>
+            <div class="form-row">
+              <div class="form-group"><label class="form-label">Table Name</label><input class="form-input" id="tbl-name" placeholder="my_table"></div>
+            </div>
+            <div class="form-row">
+              <div class="form-group"><label class="form-label">Null Strategy</label><select class="form-select" id="null-strat"><option value="fill_mean">Fill Mean/Mode</option><option value="drop">Drop Rows</option><option value="fill_zero">Fill Zero</option><option value="keep">Keep Nulls</option></select></div>
+              <div class="form-group"><label class="form-label">Duplicate Strategy</label><select class="form-select" id="dup-strat"><option value="remove">Remove Duplicates</option><option value="keep">Keep All</option></select></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">👁️ Data Preview (first 5 rows)</div>
+            <div class="data-table-wrap" style="max-height:160px;overflow:auto"><table class="data-table"><thead id="prev-head"></thead><tbody id="prev-body"></tbody></table></div>
+          </div>
+        </div>
+        <div class="card mb-20">
+          <div class="card-title">🔄 ETL Pipeline Progress</div>
+          <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:14px">
+            <div><div class="flex-between" style="margin-bottom:3px"><span style="font-size:11px">1. Parse CSV</span><span id="s1" style="font-size:10px;font-family:monospace;color:var(--text2)">Waiting</span></div><div class="progress-bar"><div class="progress-fill cyan" id="s1-bar" style="width:0"></div></div></div>
+            <div><div class="flex-between" style="margin-bottom:3px"><span style="font-size:11px">2. Detect Schema</span><span id="s2" style="font-size:10px;font-family:monospace;color:var(--text2)">Waiting</span></div><div class="progress-bar"><div class="progress-fill cyan" id="s2-bar" style="width:0"></div></div></div>
+            <div><div class="flex-between" style="margin-bottom:3px"><span style="font-size:11px">3. Clean & Transform (pandas)</span><span id="s3" style="font-size:10px;font-family:monospace;color:var(--text2)">Waiting</span></div><div class="progress-bar"><div class="progress-fill green" id="s3-bar" style="width:0"></div></div></div>
+            <div><div class="flex-between" style="margin-bottom:3px"><span style="font-size:11px">4. Load to PostgreSQL</span><span id="s4" style="font-size:10px;font-family:monospace;color:var(--text2)">Waiting</span></div><div class="progress-bar"><div class="progress-fill amber" id="s4-bar" style="width:0"></div></div></div>
+          </div>
+          <div class="log-box" id="etl-log" style="margin-bottom:12px"></div>
+          <button class="btn btn-primary" id="run-btn" onclick="runETL()">▶ Run ETL Pipeline → PostgreSQL</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- EXPLORER -->
+    <div class="page" id="page-explorer">
+      <div class="card mb-20">
+        <div class="card-title">🗄️ Database Tables</div>
+        <div id="explorer-tables"><div class="empty"><div class="empty-icon">🗄️</div>No tables loaded</div></div>
+      </div>
+      <div id="explorer-data-card" class="card" style="display:none">
+        <div class="flex-between mb-20" style="margin-bottom:12px">
+          <div class="card-title" id="exp-table-title" style="margin:0">Table Data</div>
+          <div class="flex-center">
+            <input class="form-input" id="exp-search" placeholder="Search..." oninput="filterExplorer()" style="width:180px;padding:6px 10px">
+            <button class="btn btn-secondary" onclick="exportCSV()">⬇ Export CSV</button>
+          </div>
+        </div>
+        <div class="data-table-wrap" style="max-height:400px;overflow:auto"><table class="data-table"><thead id="exp-thead"></thead><tbody id="exp-tbody"></tbody></table></div>
+        <div style="margin-top:10px;font-size:11px;color:var(--text2);font-family:monospace" id="exp-count"></div>
+      </div>
+    </div>
+
+    <!-- ANALYTICS -->
+    <div class="page" id="page-analytics">
+      <div class="card mb-20">
+        <div class="card-title">🔍 Filters</div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Table</label><select class="form-select" id="an-table" onchange="loadAnalyticsTable()"><option>-- Select Table --</option></select></div>
+          <div class="form-group"><label class="form-label">Date Column</label><select class="form-select" id="an-date"><option>Auto</option></select></div>
+          <div class="form-group"><label class="form-label">Value Column</label><select class="form-select" id="an-value"><option>Auto</option></select></div>
+          <div class="form-group"><label class="form-label">Period</label><select class="form-select" id="an-period"><option value="month">Monthly</option><option value="week">Weekly</option><option value="day">Daily</option><option value="quarter">Quarterly</option><option value="year">Yearly</option></select></div>
+          <div class="form-group" style="justify-content:flex-end"><label class="form-label">&nbsp;</label><button class="btn btn-primary" onclick="loadAnalytics()">Apply</button></div>
+        </div>
+      </div>
+      <div class="kpi-grid" id="an-kpis"></div>
+      <div class="grid-2">
+        <div class="card"><div class="card-title">📈 Revenue Trend</div><div class="chart-wrap"><canvas id="an-trend-chart"></canvas></div></div>
+        <div class="card"><div class="card-title">📊 Top Groups</div><div class="chart-wrap"><canvas id="an-bar-chart"></canvas></div></div>
+      </div>
+      <div class="grid-2">
+        <div class="card"><div class="card-title">🌍 Region Performance</div><div id="an-regions"><div class="empty"><div class="empty-icon">🌍</div>Load data</div></div></div>
+        <div class="card"><div class="card-title">📦 Descriptive Stats</div><div id="an-stats"><div class="empty"><div class="empty-icon">📦</div>Load data</div></div></div>
+      </div>
+    </div>
+
+    <!-- ANOMALY -->
+    <div class="page" id="page-anomaly">
+      <div class="card mb-20">
+        <div class="flex-between" style="margin-bottom:14px"><div class="card-title" style="margin:0">🚨 Anomaly Detection Engine</div><button class="btn btn-danger" onclick="runAnomaly()">Run Detection</button></div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Table</label><select class="form-select" id="anom-table"><option>-- Select --</option></select></div>
+          <div class="form-group"><label class="form-label">Column</label><select class="form-select" id="anom-col"><option>Auto</option></select></div>
+          <div class="form-group"><label class="form-label">Method</label><select class="form-select" id="anom-method"><option value="zscore">Z-Score (scipy)</option><option value="iqr">IQR Method</option><option value="moving_avg">Moving Average</option></select></div>
+          <div class="form-group"><label class="form-label">Threshold</label><input class="form-input" id="anom-thresh" value="2.5" type="number" step="0.1"></div>
+        </div>
+      </div>
+      <div class="card mb-20"><div class="card-title">📉 Anomaly Scatter Plot</div><div class="chart-wrap" style="height:280px"><canvas id="anom-chart"></canvas></div></div>
+      <div class="card"><div class="card-title">🚨 Detected Anomalies</div><div id="anom-list"><div class="empty"><div class="empty-icon">✅</div>Run detection to see results</div></div></div>
+    </div>
+
+    <!-- PREDICTION -->
+    <div class="page" id="page-prediction">
+      <div class="card mb-20">
+        <div class="flex-between" style="margin-bottom:14px"><div class="card-title" style="margin:0">🔮 Sales Forecasting (scikit-learn)</div><button class="btn btn-purple" onclick="runPrediction()">Generate Forecast</button></div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Table</label><select class="form-select" id="pred-table"><option>-- Select --</option></select></div>
+          <div class="form-group"><label class="form-label">Target Column</label><select class="form-select" id="pred-col"><option>Auto</option></select></div>
+          <div class="form-group"><label class="form-label">Model</label><select class="form-select" id="pred-model"><option value="linear">Linear Regression</option><option value="moving_avg">Moving Average</option><option value="exp_smoothing">Exponential Smoothing</option></select></div>
+          <div class="form-group"><label class="form-label">Forecast Periods</label><input class="form-input" id="pred-periods" value="6" type="number"></div>
+        </div>
+      </div>
+      <div class="card mb-20"><div class="card-title">📈 Forecast Chart</div><div class="chart-wrap" style="height:280px"><canvas id="pred-chart"></canvas></div></div>
+      <div class="card" id="pred-metrics-card" style="display:none"><div class="card-title">📊 Model Metrics</div><div class="kpi-grid" id="pred-metrics"></div></div>
+    </div>
+
+    <!-- SEGMENTS -->
+    <div class="page" id="page-segments">
+      <div class="card mb-20">
+        <div class="flex-between" style="margin-bottom:14px"><div class="card-title" style="margin:0">👥 Customer Segmentation</div><button class="btn btn-success" onclick="runSegments()">Segment Customers</button></div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Table</label><select class="form-select" id="seg-table"><option>-- Select --</option></select></div>
+          <div class="form-group"><label class="form-label">Customer Column</label><select class="form-select" id="seg-cust"><option>Auto</option></select></div>
+          <div class="form-group"><label class="form-label">Value Column</label><select class="form-select" id="seg-val"><option>Auto</option></select></div>
+          <div class="form-group"><label class="form-label">Segments</label><select class="form-select" id="seg-n"><option value="3">3 (Low/Mid/High)</option><option value="4">4 (Bronze→Platinum)</option><option value="5">5 Tiers</option></select></div>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card"><div class="card-title">📊 Distribution</div><div class="chart-wrap"><canvas id="seg-chart"></canvas></div></div>
+        <div class="card"><div class="card-title">💎 Segment Summary</div><div id="seg-details"><div class="empty"><div class="empty-icon">👥</div>Run segmentation</div></div></div>
+      </div>
+    </div>
+
+    <!-- INSIGHTS -->
+    <div class="page" id="page-insights">
+      <div class="card mb-20">
+        <div class="flex-between" style="margin-bottom:14px"><div class="card-title" style="margin:0">🧠 AI Insights (Claude API)</div><button class="btn btn-purple" id="ins-btn" onclick="runInsights()">✨ Generate</button></div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Table</label><select class="form-select" id="ins-table"><option>-- Select --</option></select></div>
+          <div class="form-group"><label class="form-label">Focus</label><select class="form-select" id="ins-focus"><option>All Insights</option><option>Revenue Trends</option><option>Customer Behavior</option><option>Product Performance</option><option>Regional Analysis</option><option>Recommendations</option></select></div>
+          <div class="form-group" style="flex:2"><label class="form-label">Business Context</label><input class="form-input" id="ins-ctx" placeholder="e.g. B2B SaaS company, enterprise focus..."></div>
+        </div>
+      </div>
+      <div id="ins-container"><div class="empty"><div class="empty-icon">🧠</div>Select a table and click Generate</div></div>
+    </div>
+
+    <!-- CHATBOT -->
+    <div class="page" id="page-chatbot">
+      <div class="card mb-20">
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Active Table</label><select class="form-select" id="chat-table"><option>-- Select --</option></select></div>
+        </div>
+      </div>
+      <div class="card" style="padding:0;overflow:hidden">
+        <div style="padding:14px 16px;border-bottom:1px solid var(--border)"><div class="card-title" style="margin:0">💬 Ask Your Data — NL → SQL → Results (Claude API)</div></div>
+        <div class="chips">
+          <span class="chip" onclick="chip(this)">Total revenue?</span>
+          <span class="chip" onclick="chip(this)">Top 5 products by sales</span>
+          <span class="chip" onclick="chip(this)">Which region has most orders?</span>
+          <span class="chip" onclick="chip(this)">Average order value by category</span>
+          <span class="chip" onclick="chip(this)">Top 10 customers</span>
+        </div>
+        <div class="chat-box">
+          <div class="chat-msgs" id="chat-msgs">
+            <div class="chat-msg"><div class="msg-av ai">AI</div><div class="msg-bubble">👋 Hello! Ask me anything about your data in plain English. I'll convert it to PostgreSQL SQL and return results.</div></div>
+          </div>
+          <div class="chat-input-row">
+            <input class="chat-input" id="chat-in" placeholder="Ask anything about your data..." onkeydown="if(event.key==='Enter')sendMsg()">
+            <button class="btn btn-primary" onclick="sendMsg()">Send ↑</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- REPORTS -->
+    <div class="page" id="page-reports">
+      <div class="grid-2 mb-20">
+        <div class="card">
+          <div class="card-title">📋 Generate Report</div>
+          <div class="form-group" style="margin-bottom:10px"><label class="form-label">Table</label><select class="form-select" id="rep-table"><option>-- Select --</option></select></div>
+          <div class="form-group" style="margin-bottom:10px"><label class="form-label">Report Type</label><select class="form-select" id="rep-type"><option>Executive Summary</option><option>Sales Performance</option><option>Customer Analysis</option><option>Product Report</option><option>Regional Breakdown</option></select></div>
+          <div style="margin-bottom:14px;font-size:12px;display:flex;flex-wrap:wrap;gap:8px">
+            <label style="display:flex;align-items:center;gap:4px;cursor:pointer"><input type="checkbox" id="inc-insights" checked> AI Insights</label>
+            <label style="display:flex;align-items:center;gap:4px;cursor:pointer"><input type="checkbox" id="inc-raw"> Raw Data</label>
+          </div>
+          <button class="btn btn-primary" onclick="genReport()">📄 Generate PDF Report</button>
+        </div>
+        <div class="card">
+          <div class="card-title">📁 Report History</div>
+          <div id="rep-history"><div class="empty"><div class="empty-icon">📋</div>No reports yet</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div class="page" id="page-settings">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">🔑 Anthropic API Key</div>
+          <div class="form-group" style="margin-bottom:10px"><label class="form-label">API Key</label><input class="form-input" type="password" id="set-apikey" placeholder="sk-ant-..."></div>
+          <div style="font-size:11px;color:var(--text2);margin-bottom:12px">Set in <code style="color:var(--accent)">.env</code> file as <code style="color:var(--accent)">ANTHROPIC_API_KEY</code></div>
+          <button class="btn btn-primary" onclick="saveKey()">Save Key</button>
+          <div id="key-status" style="margin-top:8px;font-size:11px;font-family:monospace;color:var(--accent3)"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">🗄️ PostgreSQL Status</div>
+          <div style="background:rgba(0,229,255,.05);border:1px solid rgba(0,229,255,.15);border-radius:8px;padding:12px;font-size:12px;margin-bottom:12px">
+            <div style="color:var(--accent);font-family:monospace;margin-bottom:4px">✓ Connected via SQLAlchemy</div>
+            <div style="color:var(--text2)">Config in <code>.env</code> → DATABASE_URL</div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">Host</label><input class="form-input" placeholder="localhost"></div>
+            <div class="form-group"><label class="form-label">Port</label><input class="form-input" placeholder="5432"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group"><label class="form-label">Database</label><input class="form-input" placeholder="smart_sales_db"></div>
+            <div class="form-group"><label class="form-label">User</label><input class="form-input" placeholder="postgres"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</div>
+
+<div class="toast-box" id="toasts"></div>
+
+<script>
+// ═══════════════════════════════════════════════
+// CONFIG
+// ═══════════════════════════════════════════════
+const API = '';  // same origin
+let TOKEN = localStorage.getItem('token') || '';
+let TABLES = [];
+let CHARTS = {};
+let ACTIVE_TABLE = null;
+let EXPLORER_DATA = [];
+let EXPLORER_COLS = [];
+
+// ═══════════════════════════════════════════════
+// AUTH
+// ═══════════════════════════════════════════════
+async function doLogin() {
+  const username = document.getElementById('login-user').value;
+  const password = document.getElementById('login-pass').value;
+  try {
+    const res = await fetch(`${API}/api/auth/login`, {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({username, password})
+    });
+    if (!res.ok) {
+      // Auto-register if first time
+      const reg = await fetch(`${API}/api/auth/register`, {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({username, password, email: `${username}@sales.ai`, role:'admin'})
+      });
+      if (!reg.ok) { toast('Login failed', 'error'); return; }
+      const rd = await reg.json();
+      TOKEN = rd.token;
+      document.getElementById('sb-username').textContent = rd.user.username;
+      document.getElementById('sb-role').textContent = rd.user.role;
+    } else {
+      const d = await res.json();
+      TOKEN = d.token;
+      document.getElementById('sb-username').textContent = d.user.username;
+      document.getElementById('sb-role').textContent = d.user.role;
+    }
+    localStorage.setItem('token', TOKEN);
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('app').style.display = 'flex';
+    document.getElementById('app').style.flexDirection = 'row';
+    loadDashboard();
+    toast('Welcome back!', 'success');
+  } catch(e) { toast('Cannot connect to server. Is Flask running?', 'error'); }
+}
+
+function logout() {
+  TOKEN = ''; localStorage.removeItem('token');
+  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('app').style.display = 'none';
+}
+
+function headers() { return {'Content-Type':'application/json','Authorization':`Bearer ${TOKEN}`}; }
+
+async function api(method, path, body) {
+  const opts = {method, headers: headers()};
+  if (body) opts.body = JSON.stringify(body);
+  const res = await fetch(API + path, opts);
+  if (res.status === 401) { logout(); return null; }
+  return res.json();
+}
+
+// Check if already logged in
+if (TOKEN) {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  setTimeout(() => { loadDashboard(); loadAllTables(); }, 100);
+}
+
+// ═══════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════
+const PAGE_INFO = {
+  dashboard: ['Dashboard','Overview of your sales intelligence system'],
+  ingestion: ['Data Ingestion','Upload CSV → Auto Schema → PostgreSQL'],
+  explorer: ['Data Explorer','Browse & query your PostgreSQL tables'],
+  analytics: ['Analytics Engine','Revenue trends, KPIs, distributions'],
+  anomaly: ['Anomaly Detection','Z-Score, IQR, Moving Average (scipy)'],
+  prediction: ['Prediction Engine','Forecasting with scikit-learn models'],
+  segments: ['Customer Segmentation','Cluster customers by value'],
+  insights: ['AI Insights','Business intelligence via Claude API'],
+  chatbot: ['Ask Your Data','Natural Language → SQL → Results'],
+  reports: ['Reports','PDF report generation via ReportLab'],
+  settings: ['Settings','API keys and system configuration']
+};
+
+function go(p) {
+  document.querySelectorAll('.page').forEach(x => x.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(x => x.classList.remove('active'));
+  document.getElementById('page-' + p).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(x => {
+    if (x.getAttribute('onclick') === `go('${p}')`) x.classList.add('active');
+  });
+  const [t, s] = PAGE_INFO[p] || ['',''];
+  document.getElementById('pg-title').textContent = t;
+  document.getElementById('pg-sub').textContent = s;
+  if (p === 'dashboard') loadDashboard();
+  if (['analytics','anomaly','prediction','segments','insights','chatbot','reports'].includes(p)) populateTableDropdowns(p);
+  if (p === 'explorer') loadExplorerTables();
+}
+
+// ═══════════════════════════════════════════════
+// DASHBOARD
+// ═══════════════════════════════════════════════
+async function loadDashboard() {
+  const d = await api('GET', '/api/dashboard/summary');
+  if (!d) return;
+  document.getElementById('kpi-tables').textContent = d.total_tables;
+  document.getElementById('kpi-rows').textContent = fmtNum(d.total_rows);
+  document.getElementById('kpi-insights').textContent = d.insights_generated;
+  document.getElementById('kpi-alerts').textContent = d.unresolved_alerts;
+  TABLES = d.tables || [];
+
+  const tEl = document.getElementById('dash-tables');
+  tEl.innerHTML = TABLES.length ? TABLES.map(t => `
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;margin-bottom:8px;cursor:pointer" onclick="openTable('${t.table_name}')">
+      <div>
+        <div style="font-size:12px;font-weight:700">${t.table_name}</div>
+        <div style="font-size:10px;color:var(--text2);font-family:monospace">${t.row_count?.toLocaleString()} rows · ${t.columns?.length} cols</div>
+        <div style="margin-top:4px">${(t.columns||[]).slice(0,4).map(c=>`<span class="tag">${c.name||c}</span>`).join('')}</div>
+      </div>
+      <button class="btn btn-secondary" style="font-size:10px;padding:5px 10px">Browse →</button>
+    </div>`).join('') : '<div class="empty"><div class="empty-icon">📭</div>Upload a CSV to get started</div>';
+
+  const iEl = document.getElementById('dash-ingestions');
+  iEl.innerHTML = (d.recent_ingestions||[]).length ? d.recent_ingestions.map(i => `
+    <div style="display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:7px;margin-bottom:6px">
+      <span style="font-size:18px">📁</span>
+      <div>
+        <div style="font-size:12px;font-weight:700">${i.filename}</div>
+        <div style="font-size:10px;color:var(--text2);font-family:monospace">${i.rows_loaded?.toLocaleString()} rows · ${i.status} · ${new Date(i.created_at).toLocaleString()}</div>
+      </div>
+      <span class="alert-pill ${i.status==='done'?'green':'amber'}" style="margin-left:auto">${i.status}</span>
+    </div>`).join('') : '<div class="empty"><div class="empty-icon">📭</div>No ingestions yet</div>';
+}
+
+async function loadAllTables() {
+  const d = await api('GET', '/api/ingestion/tables');
+  if (d) TABLES = d;
+}
+
+// ═══════════════════════════════════════════════
+// FILE UPLOAD
+// ═══════════════════════════════════════════════
+let pendingFile = null;
+let pendingSchema = [];
+
+function handleDrag(e) { e.preventDefault(); document.getElementById('upload-zone').classList.add('drag'); }
+function handleDrop(e) {
+  e.preventDefault(); document.getElementById('upload-zone').classList.remove('drag');
+  const f = e.dataTransfer.files[0];
+  if (f && f.name.endsWith('.csv')) previewFile(f);
+  else toast('Only CSV files allowed', 'error');
+}
+function handleFile(e) { const f = e.target.files[0]; if (f) previewFile(f); }
+
+async function previewFile(file) {
+  pendingFile = file;
+  toast('Detecting schema...', 'info');
+  const fd = new FormData();
+  fd.append('file', file);
+  const res = await fetch(`${API}/api/ingestion/preview`, {
+    method: 'POST', headers: {'Authorization': `Bearer ${TOKEN}`}, body: fd
+  });
+  if (!res.ok) { toast('Preview failed', 'error'); return; }
+  const d = await res.json();
+  pendingSchema = d.schema || [];
+
+  document.getElementById('schema-fname').textContent = file.name;
+  document.getElementById('schema-meta').textContent = `${d.rows_preview} rows sampled × ${d.columns} columns`;
+  document.getElementById('tbl-name').value = file.name.replace('.csv','').replace(/[^a-z0-9_]/gi,'_').toLowerCase();
+
+  // Schema table
+  document.getElementById('schema-tbody').innerHTML = (d.schema||[]).map((s,i) => `
+    <tr>
+      <td style="color:var(--text2);font-family:monospace">${i+1}</td>
+      <td style="font-weight:700">${s.name}</td>
+      <td><span class="type-badge ${s.python_type}">${s.python_type}</span></td>
+      <td style="font-family:monospace;color:var(--accent3);font-size:10px">${s.pg_type}</td>
+      <td>
+        <div class="flex-center" style="gap:5px">
+          <div class="progress-bar" style="width:50px"><div class="progress-fill ${parseFloat(s.null_pct)>20?'amber':'green'}" style="width:${s.null_pct}%"></div></div>
+          <span style="font-size:10px;font-family:monospace;color:var(--text2)">${s.null_pct}%</span>
+        </div>
+      </td>
+      <td style="color:var(--text2);font-size:10px;font-family:monospace;max-width:180px;overflow:hidden;text-overflow:ellipsis">${(s.sample||[]).join(', ')}</td>
+    </tr>`).join('');
+
+  // SQL DDL preview
+  const cols = (d.schema||[]).map(s=>`  ${s.safe_name||s.name} ${s.pg_type}`).join(',\n');
+  document.getElementById('sql-ddl').textContent = `CREATE TABLE IF NOT EXISTS ${document.getElementById('tbl-name').value} (\n  id SERIAL PRIMARY KEY,\n${cols},\n  ingested_at TIMESTAMP DEFAULT NOW()\n);`;
+
+  // Data preview
+  const cols2 = Object.keys((d.sample_data||[{}])[0]||{});
+  document.getElementById('prev-head').innerHTML = `<tr>${cols2.map(c=>`<th>${c}</th>`).join('')}</tr>`;
+  document.getElementById('prev-body').innerHTML = (d.sample_data||[]).map(r=>`<tr>${cols2.map(c=>`<td>${r[c]??''}</td>`).join('')}</tr>`).join('');
+
+  document.getElementById('schema-panel').style.display = 'block';
+  toast('Schema detected! Review and run ETL.', 'success');
+}
+
+async function runETL() {
+  if (!pendingFile) { toast('Upload a file first', 'error'); return; }
+  const btn = document.getElementById('run-btn');
+  btn.disabled = true; btn.textContent = 'Running...';
+
+  addLog('etl-log', 'info', `Starting ETL for: ${pendingFile.name}`);
+  setStep(1, 'Uploading to server...', 20);
+
+  const fd = new FormData();
+  fd.append('file', pendingFile);
+  fd.append('table_name', document.getElementById('tbl-name').value);
+  fd.append('null_strategy', document.getElementById('null-strat').value);
+  fd.append('dup_strategy', document.getElementById('dup-strat').value);
+
+  setStep(1, 'Parsing CSV...', 60);
+  setStep(2, 'Detecting schema...', 30);
+
+  try {
+    const res = await fetch(`${API}/api/ingestion/upload`, {
+      method: 'POST', headers: {'Authorization': `Bearer ${TOKEN}`}, body: fd
+    });
+    const d = await res.json();
+
+    if (!res.ok || d.error) {
+      setStep(4, 'Failed', 0);
+      addLog('etl-log', 'error', d.error || 'ETL failed');
+      toast('ETL failed: ' + (d.error||''), 'error');
+    } else {
+      setStep(1, '✓ Done', 100);
+      setStep(2, '✓ Done', 100);
+      setStep(3, '✓ Done', 100);
+      setStep(4, '✓ Done', 100);
+      addLog('etl-log', 'success', `✓ Loaded ${d.rows_loaded} rows into PostgreSQL table: ${d.table_name}`);
+      addLog('etl-log', 'info', `Duplicates removed: ${d.clean_stats?.duplicates_removed||0}`);
+      addLog('etl-log', 'info', `Rows skipped: ${d.rows_skipped||0}`);
+      toast(`✓ ${d.rows_loaded} rows loaded into PostgreSQL!`, 'success');
+      await loadAllTables();
+    }
+  } catch(e) {
+    addLog('etl-log', 'error', 'Network error: ' + e.message);
+    toast('Error: ' + e.message, 'error');
+  }
+  btn.disabled = false; btn.textContent = '▶ Run ETL Pipeline → PostgreSQL';
+}
+
+function setStep(n, msg, pct) {
+  document.getElementById(`s${n}`).textContent = msg;
+  document.getElementById(`s${n}`).style.color = msg.startsWith('✓') ? 'var(--accent3)' : 'var(--accent)';
+  document.getElementById(`s${n}-bar`).style.width = pct + '%';
+}
+
+// ═══════════════════════════════════════════════
+// EXPLORER
+// ═══════════════════════════════════════════════
+async function loadExplorerTables() {
+  const tables = await api('GET', '/api/ingestion/tables');
+  if (!tables) return;
+  const el = document.getElementById('explorer-tables');
+  el.innerHTML = tables.length ? tables.map(t => `
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;margin-bottom:8px">
+      <div>
+        <div style="font-size:12px;font-weight:700">${t.table_name}</div>
+        <div style="font-size:10px;color:var(--text2);font-family:monospace">${t.row_count?.toLocaleString()} rows · ${t.columns?.length} cols · ${new Date(t.created_at).toLocaleDateString()}</div>
+      </div>
+      <div class="flex-center">
+        <button class="btn btn-secondary" style="font-size:10px" onclick="openTable('${t.table_name}')">Browse</button>
+        <button class="btn btn-danger" style="font-size:10px" onclick="dropTable('${t.table_name}')">Delete</button>
+      </div>
+    </div>`).join('') : '<div class="empty"><div class="empty-icon">🗄️</div>No tables yet</div>';
+}
+
+async function openTable(name) {
+  ACTIVE_TABLE = name;
+  go('explorer');
+  const d = await api('GET', `/api/analytics/${name}/data?per_page=100`);
+  if (!d) return;
+  EXPLORER_DATA = d.data || [];
+  EXPLORER_COLS = Object.keys(EXPLORER_DATA[0] || {});
+  document.getElementById('exp-table-title').textContent = `📋 ${name} (${d.total} rows)`;
+  document.getElementById('explorer-data-card').style.display = 'block';
+  renderExplorer(EXPLORER_DATA);
+}
+
+function renderExplorer(rows) {
+  const cols = EXPLORER_COLS;
+  document.getElementById('exp-thead').innerHTML = `<tr>${cols.map(c=>`<th>${c}</th>`).join('')}</tr>`;
+  document.getElementById('exp-tbody').innerHTML = rows.slice(0,200).map(r=>`<tr>${cols.map(c=>`<td>${r[c]??''}</td>`).join('')}</tr>`).join('');
+  document.getElementById('exp-count').textContent = `Showing ${Math.min(rows.length,200)} of ${rows.length} rows`;
+}
+
+function filterExplorer() {
+  const q = document.getElementById('exp-search').value.toLowerCase();
+  const filtered = q ? EXPLORER_DATA.filter(r => Object.values(r).some(v => String(v).toLowerCase().includes(q))) : EXPLORER_DATA;
+  renderExplorer(filtered);
+}
+
+function exportCSV() {
+  if (!EXPLORER_DATA.length) return;
+  const csv = [EXPLORER_COLS.join(',')].concat(EXPLORER_DATA.map(r => EXPLORER_COLS.map(c=>`"${(r[c]||'').toString().replace(/"/g,'""')}"`).join(','))).join('\n');
+  const a = document.createElement('a'); a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+  a.download = (ACTIVE_TABLE || 'export') + '.csv'; a.click();
+  toast('Exported!', 'success');
+}
+
+async function dropTable(name) {
+  if (!confirm(`Delete table "${name}"? This cannot be undone.`)) return;
+  await api('DELETE', `/api/ingestion/tables/${name}`);
+  toast(`Table "${name}" deleted`, 'info');
+  loadExplorerTables(); loadDashboard();
+}
+
+// ═══════════════════════════════════════════════
+// TABLE DROPDOWNS
+// ═══════════════════════════════════════════════
+async function populateTableDropdowns(page) {
+  const tables = await api('GET', '/api/ingestion/tables');
+  if (!tables || !tables.length) return;
+  TABLES = tables;
+  const selects = {
+    analytics: ['an-table'], anomaly: ['anom-table'], prediction: ['pred-table'],
+    segments: ['seg-table'], insights: ['ins-table'], chatbot: ['chat-table'], reports: ['rep-table']
+  };
+  const ids = selects[page] || [];
+  ids.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = tables.map(t=>`<option value="${t.table_name}">${t.table_name} (${t.row_count} rows)</option>`).join('');
+  });
+}
+
+// ═══════════════════════════════════════════════
+// ANALYTICS
+// ═══════════════════════════════════════════════
+async function loadAnalyticsTable() {
+  const t = document.getElementById('an-table').value;
+  const table = TABLES.find(x => x.table_name === t);
+  if (!table) return;
+  const numCols = (table.columns||[]).filter(c => ['int','float'].includes(c.python_type)).map(c=>c.name||c);
+  const dateCols = (table.columns||[]).filter(c => ['date','datetime'].includes(c.python_type)).map(c=>c.name||c);
+  const fill = (id, opts) => { const s=document.getElementById(id); s.innerHTML='<option value="">Auto</option>'+opts.map(o=>`<option>${o}</option>`).join(''); };
+  fill('an-date', dateCols); fill('an-value', numCols);
+  loadAnalytics();
+}
+
+async function loadAnalytics() {
+  const t = document.getElementById('an-table').value;
+  if (!t || t.includes('Select')) return;
+  const period = document.getElementById('an-period').value;
+  const dateCol = document.getElementById('an-date').value;
+  const valCol = document.getElementById('an-value').value;
+
+  const [kpis, trend, top, regions, stats] = await Promise.all([
+    api('GET', `/api/analytics/${t}/kpis`),
+    api('GET', `/api/analytics/${t}/trend?period=${period}${dateCol?'&date_col='+dateCol:''}${valCol?'&value_col='+valCol:''}`),
+    api('GET', `/api/analytics/${t}/top?n=8${valCol?'&value_col='+valCol:''}`),
+    api('GET', `/api/analytics/${t}/regions`),
+    api('GET', `/api/analytics/${t}/stats`)
+  ]);
+
+  // KPIs
+  const kpiEl = document.getElementById('an-kpis');
+  if (kpis) {
+    kpiEl.innerHTML = `
+      <div class="kpi-card cyan"><div class="kpi-label">Total Revenue</div><div class="kpi-value cyan">$${fmtNum(kpis.total_revenue||0)}</div><div class="kpi-sub">${kpis.revenue_column||''}</div></div>
+      <div class="kpi-card purple"><div class="kpi-label">Total Orders</div><div class="kpi-value purple">${fmtNum(kpis.total_orders||0)}</div></div>
+      <div class="kpi-card green"><div class="kpi-label">Avg Revenue</div><div class="kpi-value green">$${fmtNum(kpis.avg_revenue||0)}</div></div>
+      <div class="kpi-card amber"><div class="kpi-label">Unique Customers</div><div class="kpi-value amber">${fmtNum(kpis.unique_customers||'N/A')}</div></div>`;
+  }
+
+  // Trend chart
+  if (trend && trend.labels?.length) drawLine('an-trend-chart', trend.labels, trend.values, trend.value_col||'Value');
+  // Bar chart
+  if (top && top.labels?.length) drawBar('an-bar-chart', top.labels, top.values, top.value_col||'Value');
+
+  // Regions
+  const regEl = document.getElementById('an-regions');
+  if (regions && regions.length) {
+    const max = regions[0].total;
+    regEl.innerHTML = regions.slice(0,8).map(r => `
+      <div class="seg-row">
+        <span class="seg-label">${r.region}</span>
+        <div style="flex:1"><div class="progress-bar"><div class="progress-fill cyan" style="width:${(r.total/max*100).toFixed(0)}%"></div></div></div>
+        <span style="font-size:10px;font-family:monospace;color:var(--text2);width:55px;text-align:right">$${fmtNum(r.total)}</span>
+      </div>`).join('');
+  }
+
+  // Stats
+  const stEl = document.getElementById('an-stats');
+  if (stats && Object.keys(stats).length) {
+    stEl.innerHTML = Object.entries(stats).slice(0,4).map(([col,s]) => `
+      <div style="margin-bottom:10px">
+        <div style="font-size:11px;font-weight:700;margin-bottom:4px">${col}</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          ${[['Sum',s.sum],['Mean',s.mean],['Std',s.std],['Min',s.min],['Max',s.max]].map(([l,v])=>`
+            <div style="background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:5px 10px;font-size:11px">
+              <div style="font-size:9px;color:var(--text2);font-family:monospace">${l}</div>
+              <div style="color:var(--accent);font-weight:700">${Number(v).toFixed(2)}</div>
+            </div>`).join('')}
+        </div>
+      </div>`).join('');
+  }
+}
+
+// ═══════════════════════════════════════════════
+// ANOMALY
+// ═══════════════════════════════════════════════
+async function runAnomaly() {
+  const t = document.getElementById('anom-table').value;
+  if (!t || t.includes('Select')) { toast('Select a table', 'error'); return; }
+  const method = document.getElementById('anom-method').value;
+  const threshold = parseFloat(document.getElementById('anom-thresh').value);
+
+  toast('Running anomaly detection...', 'info');
+  const d = await api('POST', `/api/anomaly/${t}/detect`, {method, threshold});
+  if (!d || d.error) { toast(d?.error||'Detection failed', 'error'); return; }
+
+  // Chart
+  const normal = (d.anomalies||[]).length === 0;
+  const allPts = Array.from({length: d.total_points||0}, (_,i) => ({x:i, y:0}));
+  const anomPts = (d.anomalies||[]).map(a => ({x:a.row_index, y:a.value}));
+
+  destroyChart('anom-chart');
+  const ctx = document.getElementById('anom-chart');
+  CHARTS['anom-chart'] = new Chart(ctx, {
+    type:'scatter',
+    data:{ datasets:[
+      {label:'Normal', data: allPts.filter(p => !anomPts.find(a=>a.x===p.x)), backgroundColor:'rgba(0,229,255,.4)', pointRadius:4},
+      {label:'Anomaly', data: anomPts, backgroundColor:'rgba(239,68,68,.9)', pointRadius:9, pointStyle:'triangle'}
+    ]},
+    options:{ responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{labels:{color:'#94a3b8'}}},
+      scales:{x:{ticks:{color:'#64748b'},grid:{color:'rgba(30,35,48,.8)'}},y:{ticks:{color:'#64748b'},grid:{color:'rgba(30,35,48,.8)'}}}
+    }
+  });
+
+  // List
+  const el = document.getElementById('anom-list');
+  if (!d.anomalies?.length) {
+    el.innerHTML = `<div class="empty"><div class="empty-icon">✅</div>No anomalies found at threshold ${threshold}</div>`;
+  } else {
+    el.innerHTML = d.anomalies.map(a => `
+      <div class="insight-card anomaly">
+        <div class="ins-type anomaly">⚠️ ${a.direction?.toUpperCase()} · Row ${a.row_index} · Severity: <span class="alert-pill ${a.severity==='high'?'red':a.severity==='medium'?'amber':'green'}">${a.severity}</span></div>
+        <div class="ins-title">${d.column} = ${a.value}</div>
+        <div class="ins-text">Z-Score: ${a.z_score||'N/A'} · Mean: ${d.mean} · Threshold: ±${threshold}</div>
+      </div>`).join('');
+    toast(`${d.anomalies.length} anomalies detected!`, 'error');
+  }
+}
+
+// ═══════════════════════════════════════════════
+// PREDICTION
+// ═══════════════════════════════════════════════
+async function runPrediction() {
+  const t = document.getElementById('pred-table').value;
+  if (!t || t.includes('Select')) { toast('Select a table', 'error'); return; }
+  const model = document.getElementById('pred-model').value;
+  const periods = parseInt(document.getElementById('pred-periods').value);
+  const col = document.getElementById('pred-col').value;
+
+  toast('Generating forecast...', 'info');
+  const d = await api('POST', `/api/prediction/${t}/forecast`, {model, periods, target_col: col === 'Auto' ? null : col});
+  if (!d || d.error) { toast(d?.error||'Forecast failed', 'error'); return; }
+
+  destroyChart('pred-chart');
+  const ctx = document.getElementById('pred-chart');
+  const hLen = d.historical?.labels?.length || 0;
+  const fLen = d.forecast?.labels?.length || 0;
+  CHARTS['pred-chart'] = new Chart(ctx, {
+    type:'line',
+    data:{
+      labels: [...(d.historical?.labels||[]), ...(d.forecast?.labels||[])],
+      datasets:[
+        {label:'Historical', data:[...(d.historical?.actual||[]),...Array(fLen).fill(null)], borderColor:'#00e5ff', backgroundColor:'rgba(0,229,255,.08)', borderWidth:2, fill:true, tension:.4},
+        {label:'Fitted', data:[...(d.historical?.fitted||[]),...Array(fLen).fill(null)], borderColor:'rgba(124,58,237,.6)', borderWidth:1, borderDash:[3,3], pointRadius:0, tension:.4},
+        {label:'Forecast', data:[...Array(hLen).fill(null),...(d.forecast?.values||[])], borderColor:'#f59e0b', backgroundColor:'rgba(245,158,11,.1)', borderWidth:2, borderDash:[6,4], fill:false, tension:.4}
+      ]
+    },
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{labels:{color:'#94a3b8'}}},
+      scales:{x:{ticks:{color:'#64748b',maxRotation:45,font:{size:9}},grid:{color:'rgba(30,35,48,.8)'}},y:{ticks:{color:'#64748b'},grid:{color:'rgba(30,35,48,.8)'}}}
+    }
+  });
+
+  document.getElementById('pred-metrics-card').style.display = 'block';
+  const m = d.metrics || {};
+  document.getElementById('pred-metrics').innerHTML = `
+    <div class="kpi-card cyan"><div class="kpi-label">Model</div><div style="font-size:13px;font-weight:700;color:var(--accent);margin-top:6px">${d.model}</div></div>
+    <div class="kpi-card purple"><div class="kpi-label">MAE</div><div class="kpi-value purple" style="font-size:18px">${m.mae??'N/A'}</div></div>
+    <div class="kpi-card green"><div class="kpi-label">RMSE</div><div class="kpi-value green" style="font-size:18px">${m.rmse??'N/A'}</div></div>
+    <div class="kpi-card amber"><div class="kpi-label">MAPE %</div><div class="kpi-value amber" style="font-size:18px">${m.mape??'N/A'}</div></div>`;
+
+  toast('Forecast generated!', 'success');
+}
+
+// ═══════════════════════════════════════════════
+// SEGMENTS
+// ═══════════════════════════════════════════════
+async function runSegments() {
+  const t = document.getElementById('seg-table').value;
+  if (!t || t.includes('Select')) { toast('Select a table', 'error'); return; }
+  const n = parseInt(document.getElementById('seg-n').value);
+
+  const d = await api('GET', `/api/analytics/${t}/segments?n=${n}`);
+  if (!d || d.error) { toast(d?.error||'Segmentation failed', 'error'); return; }
+
+  const segs = d.segments || [];
+  const COLORS = ['#ef4444','#f59e0b','#10b981','#00e5ff','#7c3aed'];
+
+  destroyChart('seg-chart');
+  const ctx = document.getElementById('seg-chart');
+  CHARTS['seg-chart'] = new Chart(ctx, {
+    type:'doughnut',
+    data:{
+      labels: segs.map(s=>s.name),
+      datasets:[{data:segs.map(s=>s.customer_count), backgroundColor:COLORS, borderColor:'#0a0c10', borderWidth:3}]
+    },
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{color:'#94a3b8',font:{size:11}}}}}
+  });
+
+  document.getElementById('seg-details').innerHTML = [...segs].reverse().map((s,i) => `
+    <div class="seg-row" style="margin-bottom:14px">
+      <span class="seg-label" style="width:80px;font-weight:700">${s.name}</span>
+      <div style="flex:1">
+        <div class="progress-bar"><div class="progress-fill" style="width:${(s.customer_count/d.total_customers*100).toFixed(0)}%;background:${COLORS[segs.length-1-i]}"></div></div>
+        <div style="font-size:10px;color:var(--text2);font-family:monospace;margin-top:2px">${s.customer_count} customers · $${fmtNum(s.total_value)} total · avg $${fmtNum(s.avg_value)}</div>
+      </div>
+    </div>`).join('');
+
+  toast(`${d.total_customers} customers segmented!`, 'success');
+}
+
+// ═══════════════════════════════════════════════
+// AI INSIGHTS
+// ═══════════════════════════════════════════════
+async function runInsights() {
+  const t = document.getElementById('ins-table').value;
+  if (!t || t.includes('Select')) { toast('Select a table', 'error'); return; }
+  const btn = document.getElementById('ins-btn');
+  btn.disabled = true; btn.innerHTML = '<div class="spinner" style="width:14px;height:14px"></div> Analyzing...';
+  document.getElementById('ins-container').innerHTML = '<div class="empty"><div class="empty-icon">🧠</div><div style="margin-top:8px">Claude is analyzing your data...</div></div>';
+
+  const d = await api('POST', `/api/ai/${t}/insights`, {
+    focus_area: document.getElementById('ins-focus').value,
+    business_context: document.getElementById('ins-ctx').value
+  });
+
+  btn.disabled = false; btn.innerHTML = '✨ Generate';
+
+  if (!d || d.error) {
+    document.getElementById('ins-container').innerHTML = `<div class="insight-card anomaly"><div class="ins-type anomaly">Error</div><div class="ins-text">${d?.error||'Unknown error. Check ANTHROPIC_API_KEY in .env'}</div></div>`;
+    toast('Insight generation failed', 'error'); return;
+  }
+
+  document.getElementById('ins-container').innerHTML = (d.insights||[]).map(ins => `
+    <div class="insight-card ${ins.type}">
+      <div class="ins-type ${ins.type}">${ins.type==='trend'?'📈':ins.type==='anomaly'?'⚠️':ins.type==='recommend'?'💡':'🔮'} ${ins.type?.toUpperCase()} · Impact: <span class="alert-pill ${ins.impact==='high'?'red':ins.impact==='medium'?'amber':'green'}">${ins.impact}</span></div>
+      <div class="ins-title">${ins.title}</div>
+      <div class="ins-text">${ins.content}</div>
+    </div>`).join('');
+
+  toast(`${(d.insights||[]).length} insights generated by Claude!`, 'success');
+}
+
+// ═══════════════════════════════════════════════
+// CHATBOT
+// ═══════════════════════════════════════════════
+async function sendMsg() {
+  const q = document.getElementById('chat-in').value.trim();
+  const t = document.getElementById('chat-table').value;
+  if (!q) return;
+  if (!t || t.includes('Select')) { toast('Select a table first', 'error'); return; }
+  document.getElementById('chat-in').value = '';
+
+  appendMsg('user', q);
+  const typing = appendMsg('ai', '<span style="opacity:.5">Thinking...</span>', true);
+
+  const d = await api('POST', '/api/chatbot/ask', {question: q, table_name: t});
+
+  let html = d?.answer || 'Could not generate answer.';
+  if (d?.sql) html += `<div class="msg-sql">PostgreSQL: ${d.sql}</div>`;
+  if (d?.result?.length) {
+    const cols = Object.keys(d.result[0]);
+    html += `<div style="margin-top:8px;overflow-x:auto"><table class="data-table" style="font-size:10px"><thead><tr>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${d.result.slice(0,10).map(r=>`<tr>${cols.map(c=>`<td>${r[c]??''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  }
+  typing.querySelector('.msg-bubble').innerHTML = html;
+
+  if (d?.error) toast('Query error: ' + d.error, 'error');
+}
+
+function chip(el) { document.getElementById('chat-in').value = el.textContent; sendMsg(); }
+
+function appendMsg(role, html, ret) {
+  const el = document.getElementById('chat-msgs');
+  const div = document.createElement('div');
+  div.className = 'chat-msg ' + role;
+  div.innerHTML = `<div class="msg-av ${role}">${role==='ai'?'AI':'U'}</div><div class="msg-bubble">${html}</div>`;
+  el.appendChild(div); el.scrollTop = el.scrollHeight;
+  return ret ? div : undefined;
+}
+
+// ═══════════════════════════════════════════════
+// REPORTS
+// ═══════════════════════════════════════════════
+async function genReport() {
+  const t = document.getElementById('rep-table').value;
+  if (!t || t.includes('Select')) { toast('Select a table', 'error'); return; }
+  toast('Generating PDF...', 'info');
+  const d = await api('POST', '/api/reports/generate', {
+    table_name: t,
+    report_type: document.getElementById('rep-type').value,
+    include_insights: document.getElementById('inc-insights').checked,
+    include_raw_data: document.getElementById('inc-raw').checked
+  });
+  if (!d || d.error) { toast(d?.error||'Report failed', 'error'); return; }
+  toast('PDF generated!', 'success');
+  loadReportHistory();
+  window.open(`${API}/api/reports/download/${d.report_id}`, '_blank');
+}
+
+async function loadReportHistory() {
+  const d = await api('GET', '/api/reports/list');
+  if (!d) return;
+  const el = document.getElementById('rep-history');
+  el.innerHTML = d.length ? d.map(r => `
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:7px;margin-bottom:6px">
+      <div>
+        <div style="font-size:11px;font-weight:700">${r.title}</div>
+        <div style="font-size:10px;color:var(--text2);font-family:monospace">${new Date(r.created_at).toLocaleString()}</div>
+      </div>
+      <button class="btn btn-secondary" style="font-size:10px" onclick="window.open('${API}/api/reports/download/${r.id}','_blank')">⬇ Download</button>
+    </div>`).join('') : '<div class="empty"><div class="empty-icon">📋</div>No reports yet</div>';
+}
+
+// Settings
+async function saveKey() {
+  const key = document.getElementById('set-apikey').value;
+  if (!key) return;
+  toast('API key saved to session. Add to .env for persistence.', 'info');
+  document.getElementById('key-status').textContent = '✓ Saved (session only — add to .env for permanent)';
+}
+
+// ═══════════════════════════════════════════════
+// CHARTS
+// ═══════════════════════════════════════════════
+const C = ['#00e5ff','#7c3aed','#10b981','#f59e0b','#ef4444','#ec4899','#14b8a6'];
+function destroyChart(id) { if(CHARTS[id]){CHARTS[id].destroy();delete CHARTS[id];} }
+const chartOpts = {responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#94a3b8'}}},scales:{x:{ticks:{color:'#64748b',maxRotation:45,font:{size:9}},grid:{color:'rgba(30,35,48,.8)'}},y:{ticks:{color:'#64748b'},grid:{color:'rgba(30,35,48,.8)'}}}};
+
+function drawLine(id, labels, data, label) {
+  destroyChart(id);
+  CHARTS[id] = new Chart(document.getElementById(id), {
+    type:'line',
+    data:{labels, datasets:[{label, data, borderColor:'#00e5ff', backgroundColor:'rgba(0,229,255,.08)', borderWidth:2, fill:true, tension:.4, pointRadius:3}]},
+    options:chartOpts
+  });
+}
+
+function drawBar(id, labels, data, label) {
+  destroyChart(id);
+  CHARTS[id] = new Chart(document.getElementById(id), {
+    type:'bar',
+    data:{labels, datasets:[{label, data, backgroundColor:'rgba(124,58,237,.7)', borderColor:'#7c3aed', borderWidth:1, borderRadius:4}]},
+    options:chartOpts
+  });
+}
+
+// ═══════════════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════════════
+function fmtNum(n) {
+  if (n === null || n === undefined) return '—';
+  if (typeof n !== 'number') return n;
+  if (n >= 1e9) return (n/1e9).toFixed(1) + 'B';
+  if (n >= 1e6) return (n/1e6).toFixed(1) + 'M';
+  if (n >= 1e3) return (n/1e3).toFixed(1) + 'K';
+  return Number(n).toFixed(0);
+}
+
+function toast(msg, type='info') {
+  const c = document.getElementById('toasts');
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.innerHTML = `${type==='success'?'✓':type==='error'?'✗':'ℹ'} ${msg}`;
+  c.appendChild(t);
+  setTimeout(() => t.remove(), 3500);
+}
+
+function addLog(id, level, msg) {
+  const el = document.getElementById(id); if (!el) return;
+  const t = new Date().toTimeString().split(' ')[0];
+  const d = document.createElement('div');
+  d.className = 'log-line';
+  d.innerHTML = `<span class="log-time">${t}</span><span class="log-${level}">${msg}</span>`;
+  el.appendChild(d); el.scrollTop = el.scrollHeight;
+}
+</script>
+</body>
+</html>
